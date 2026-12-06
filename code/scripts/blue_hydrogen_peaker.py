@@ -45,7 +45,8 @@ import src.Config as C
 SCEN = "H2_PUSH"
 YEAR = 2050
 H2_LEVEL = "RAPID"                 # the hydrogen path H2 Push runs on
-CAVERN = ["DE", "DK", "FR", "NL", "PL", "RO", "UK"]
+from src.Economics import H2_CAVERN_MARKETS as _CAVERN_MARKETS   # single definition
+CAVERN = sorted(_CAVERN_MARKETS)
 BLUE_GATE_EUR_MWH = 81.0           # Dickel (OIES ET29), German heating sector
 GREEN_REFERENCE_EUR_MWH = 50.0     # the north-west-Europe green hub the model prices on
 

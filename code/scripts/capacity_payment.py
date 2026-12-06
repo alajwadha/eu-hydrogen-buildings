@@ -84,7 +84,7 @@ def _per_country_recovery():
 
 
 NAME = {"DK": "Denmark", "UK": "United Kingdom", "FR": "France", "DE": "Germany",
-        "PL": "Poland", "RO": "Romania", "NL": "Netherlands"}
+        "PL": "Poland", "RO": "Romania", "NL": "Netherlands", "PT": "Portugal"}
 SI_TAB = (Path(__file__).resolve().parents[2] / "paper" / "ae_submission" / "si_body"
           / "_tab_capacity_payment.tex")
 
@@ -117,6 +117,10 @@ def emit_si_table(df: "pd.DataFrame", built: "pd.DataFrame") -> None:
     share = 100 * built.loc[built.standing_payment_gas < built.standing_payment_h2,
                             "peaker_cap_gw"].sum() / w.sum()
     idle = [NAME.get(c, c) for c in df.loc[df.peaker_cap_gw <= 0, "country"]]
+    # For the note, with the article the two names take: "The Netherlands and Portugal".
+    idle_txt = " and ".join(("the " + n) if n in ("Netherlands", "United Kingdom") else n
+                            for n in sorted(idle))
+    idle_txt = idle_txt[:1].upper() + idle_txt[1:]
     rows = []
     for _, r in d.iterrows():
         nm = NAME.get(r.country, r.country)
@@ -156,7 +160,7 @@ def emit_si_table(df: "pd.DataFrame", built: "pd.DataFrame") -> None:
  annualised capital charge, and the payment is the shortfall the rent leaves. The gas
  column prices the same plant at \euro{{}}450/kW against \euro{{}}600/kW for a
  hydrogen-ready turbine, and its recovery is negative because hydrogen sets the clearing
- price here. The Netherlands and Romania build no peaker, so their recovery and payment
+ price here. {idle_txt} build no peaker, so their recovery and payment
  are undefined. Cells round independently, so the capacity rows sum to
  {d.loc[d.peaker_cap_gw > 0, 'peaker_cap_gw'].sum():.1f} against a printed
  {w.sum():.1f}.\par}}

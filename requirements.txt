@@ -34,3 +34,10 @@ pulp>=2.7.0
 # happened to be installed already.
 pypandoc_binary>=1.13   # bundles pandoc; LaTeX -> .docx via citeproc
 weasyprint>=60.0        # the PDF engine build.py drives through pandoc
+
+# Word builders in paper/ae_submission. Margin comments use Document.add_comment, new
+# in python-docx 1.2; page and line numbers are read from the compiled PDFs with
+# PyMuPDF (imported as pymupdf, from 1.24); openpyxl writes the workbooks.
+python-docx>=1.2.0
+pymupdf>=1.24.0
+openpyxl>=3.1.0

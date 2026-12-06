@@ -55,11 +55,11 @@ GAS_WHOLESALE_2050 = 30.0  # EUR/MWh hub price (IEA WEO / EWI 2050 range 25-35)
 # says the opposite -- "the default H2-boiler LCOH assumes hydrogen is delivered to the home
 # at zero distribution-infrastructure cost", which is why h2_distribution_adder is added on
 # top there. If Economics is right, this 0.85 discounts a margin the series never carried.
-# Measured effect: removing it takes the H2 Push power-arena win count from 15 to 8 on the
+# Measured effect: removing it takes the H2 Push power-arena win count from 14 to 8 on the
 # evolving-efficiency series. The equal-efficiency count of 7, the 8.7 per cent
 # capacity-weighted recovery and the capacity payments are all invariant, because where
 # hydrogen is marginal the clearing price is its own SRMC plus the scarcity premium, so the
-# rent does not depend on the fuel level. The 15 is reported in the SI with this
+# rent does not depend on the fuel level. The 14 is reported in the SI with this
 # contingency stated. Resolving which basis the series is on is an author decision.
 H2_BACKBONE_FACTOR = 0.85
 # Scarcity premium above the marginal unit's SRMC in tight hours (capacity-market /

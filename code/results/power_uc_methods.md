@@ -65,28 +65,28 @@ load EUR 8000/MWh; reserve-shortfall penalty EUR 1000/MW-h.
   energy/FLH per country. Result: max per-country |Δ peaker energy| = 0.330%, max
   |Δ peaker capacity| = 0.400%. **PASS** (threshold < 1%). The
   PuLP LP on the full 8760 h reproduces the closed-form clip exactly (formulation check).
-- **Gate B -- capacity reconciliation**: Σ peaker (UC limit, islanded) = 280.5 GW vs
+- **Gate B -- capacity reconciliation**: Σ peaker (UC limit, islanded) = 279.5 GW vs
   the 280.5 GW anchor and the 252-291 GW islanded robustness band. **PASS**.
 - **Gate 3 -- economics**: feeding the limit peaker energy/capacity into the unchanged
-  `peaker_economics` reproduces cumulative-2050 missing money H2 -358.4 / gas -143.2 bn EUR
+  `peaker_economics` reproduces cumulative-2050 missing money H2 -358.0 / gas -142.9 bn EUR
   under H2 Push (anchors -344.7 / -142.4). **PASS**.
 
 ## Headline: real UC (constraints ON) vs reduced form (2050, EU+UK+CH)
 - firm CCGT fleet: 194.9 GW (capacity pinned to the reduced form's firm gas nameplate);
-  peaker fleet: 280.5 GW (reduced-form 339.4 GW, also pinned to the 4th-highest-hour
+  peaker fleet: 279.5 GW (reduced-form 339.4 GW, also pinned to the 4th-highest-hour
   adequacy rule). The UC re-DISPATCHES a fixed fleet, so installed capacity reconciles by design.
 - adequacy / capacity-growth signal: Σ operating-reserve shortfall = 59.2 GW -- the
   firm capacity the system would need to ADD to meet the 5% reserve standard (the reduced
-  form has no reserve constraint). Implied firm fleet = firm+peaker + shortfall = 534.6 GW
-  (vs 475.4 GW installed; ~+12%).
+  form has no reserve constraint). Implied firm fleet = firm+peaker + shortfall = 533.6 GW
+  (vs 474.4 GW installed; ~+12%).
 - peaker energy 44.8 TWh (reduced-form 38.7 TWh, +16%);
   peaker FLH 160 h (reduced-form 139 h). The real constraints (pmin, ramp, min-up,
   start cost) stop the cheap CCGT from perfectly following the residual, so the fast peakers pick
   up modestly more energy -- direction as expected, magnitude single-digit-to-~40% by country.
-- cumulative-2050 missing money under H2 Push: H2 -356.0 / gas -142.3 bn EUR
-  (limit-case H2 -358.4 / gas -143.2); the H2 figure moves by
-  +2.4 bn and the
-  H2-minus-gas gap by +1.5 bn.
+- cumulative-2050 missing money under H2 Push: H2 -355.7 / gas -141.9 bn EUR
+  (limit-case H2 -358.0 / gas -142.9); the H2 figure moves by
+  +2.3 bn and the
+  H2-minus-gas gap by +1.3 bn.
   Qualitative verdict UNCHANGED: H2 peaker still loses heavily (deeply negative) in every scenario.
 
 ## Integrality gap (MILP vs LP relaxation, design-week spot countries, ~1 GW clustered units)
@@ -97,7 +97,7 @@ load EUR 8000/MWh; reserve-shortfall penalty EUR 1000/MW-h.
   - PL: LP 4.798e+08, MILP 4.801e+08, gap +0.050% (Optimal)
 
 ## Solver notes
-PuLP 3.3.2 + bundled CBC, single-threaded, 10-way country parallelism via
+PuLP 2.9.0 + bundled CBC, single-threaded, 10-way country parallelism via
 multiprocessing. Runs all 29 countries x 4 years (LP) plus the spot
 MILPs; the wall-clock time is printed to the console and deliberately kept out of this
 note, so the file is byte-stable across runs. The LP relaxation is the default and is essentially exact here: the measured integrality

@@ -79,9 +79,11 @@ def set_style() -> None:
         "figure.dpi":          120,
         "figure.facecolor":    "white",
         "axes.facecolor":      "white",
-        # clean sans stack; falls back gracefully if a face is absent
+        # DejaVu Sans ships with matplotlib, so every machine draws the same figure. With
+        # Segoe UI first, a Windows rebuild changed the typeface of all twelve submitted
+        # figures, which were drawn in DejaVu Sans, while their content stood still.
         "font.family":         "sans-serif",
-        "font.sans-serif":     ["Segoe UI", "Calibri", "Helvetica Neue", "Arial", "DejaVu Sans"],
+        "font.sans-serif":     ["DejaVu Sans", "Segoe UI", "Calibri", "Helvetica Neue", "Arial"],
         "font.size":           10,
         "axes.titlesize":      12.5,
         "axes.titleweight":    "bold",

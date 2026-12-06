@@ -1,0 +1,17 @@
+basis,scenario,wins,derived_share_pct,winners
+base_load,CURRENT_POLICIES,0,0.0,
+base_load,STATED_POLICIES,2,0.61,DK NL
+base_load,NET_ZERO,7,7.49,DE DK FR NL PL SE UK
+base_load,H2_PUSH,13,8.64,AT BE CH DE DK EE FR IE LU NL PL SE UK
+h2_peak_slice,CURRENT_POLICIES,0,0.0,
+h2_peak_slice,STATED_POLICIES,0,0.0,
+h2_peak_slice,NET_ZERO,0,0.0,
+h2_peak_slice,H2_PUSH,0,0.0,
+both_peak_slice,CURRENT_POLICIES,0,0.0,
+both_peak_slice,STATED_POLICIES,0,0.0,
+both_peak_slice,NET_ZERO,1,0.44,NL
+both_peak_slice,H2_PUSH,2,2.99,DE NL
+both_base_load,CURRENT_POLICIES,0,0.0,
+both_base_load,STATED_POLICIES,2,0.61,DK NL
+both_base_load,NET_ZERO,7,7.49,DE DK FR NL PL SE UK
+both_base_load,H2_PUSH,13,8.64,AT BE CH DE DK EE FR IE LU NL PL SE UK

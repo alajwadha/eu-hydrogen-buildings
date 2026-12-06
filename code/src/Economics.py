@@ -637,7 +637,14 @@ H2_USEFUL_MWH_PER_DWELLING = 13.0
 # built for the within-winter swing.
 H2_STORAGE_EUR_KG_CAVERN, H2_STORAGE_EUR_KG_NONCAVERN = 1.5, 3.0
 H2_MWH_PER_KG = 1.0 / 30.0
-H2_CAVERN_MARKETS = {"DE", "NL", "PL", "DK", "UK", "RO", "FR"}
+# Domestic salt-cavern storage, by an explicit rule (Supplementary Table S16):
+# onshore salt-cavern potential mapped by
+# Caglayan et al. (2020) AND at least one natural-gas store in salt caverns in operation
+# (GIE Storage Database). The list read off the maps before this rule was
+# DE DK FR NL PL RO UK; the rule adds Portugal (Carrico) and drops Romania (one inland
+# deposit, no salt-cavern storage). Evidence: code/data/salt_cavern_evidence.csv. This is
+# the single definition; every script that needs the cavern set imports it from here.
+H2_CAVERN_MARKETS = {"DE", "NL", "PL", "DK", "UK", "PT", "FR"}
 _SEASONAL_SHIFT_FALLBACK = 0.25
 _seasonal_shift_cache: dict | None = None
 

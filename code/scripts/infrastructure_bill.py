@@ -73,11 +73,7 @@ def emit_si_table(eu: pd.DataFrame) -> None:
 \footnotesize
 \caption{{\textbf{{Cumulative network investment, 2025 to 2050, across the 29
 markets.}} In bn~\euro{{}}, by pathway and by network. The central column uses the mid cost band
-for each network; the final column carries the low and high bands. On the central band
-the pathways span \euro{{}}{lo:.0f} to {hi:.0f}~bn. Each cell is rounded independently, so a
-row's three networks can sum to one short of its own total. The \euro{{}}{h2p.h2_bn_central:.0f}~bn
-hydrogen network in H2 Push sits alongside, and does not displace,
-\euro{{}}{h2p.elec_bn_central:.0f}~bn of electricity reinforcement in the same pathway.}}
+for each network; the final column carries the low and high bands.}}
 \label{{tab:infra_bill}}
 \begin{{tabular}}{{lrrrrr}}
 \toprule
@@ -86,7 +82,13 @@ Pathway & Electricity & District heat & H$_2$ network & Total (central) & Total 
 {rows}
 \bottomrule
 \end{{tabular}}
-\\[2pt]{{\footnotesize\textit{{Source: Authors' contribution.}}}}
+\par\vspace{{3pt}}{{\footnotesize\raggedright
+\textit{{Note:}} on the central band the pathways span \euro{{}}{lo:.0f} to {hi:.0f}~bn. Cells round
+independently, so a row's three networks can \rev{{differ by one from}} its own total. The
+\euro{{}}{h2p.h2_bn_central:.0f}~bn hydrogen network in H2~Push sits alongside, and does not
+displace, \euro{{}}{h2p.elec_bn_central:.0f}~bn of electricity reinforcement in the same
+pathway.\par}}
+\vspace{{2pt}}{{\footnotesize\raggedright \textit{{Source: Authors' contribution.}}\par}}
 \end{{table}}
 """)
     print(f"Wrote {SI_TAB}")

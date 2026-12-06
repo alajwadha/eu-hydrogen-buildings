@@ -1,0 +1,9 @@
+factor,scenario,wins_without_tariff,winners,breakeven_tariff_eur_mwh_h2,first_to_drop
+0.85,CURRENT_POLICIES,0,,,
+0.85,STATED_POLICIES,0,,,
+0.85,NET_ZERO,7,DE DK FR NL PL PT UK,9.38,DE
+0.85,H2_PUSH,7,DE DK FR NL PL PT UK,28.83,DE
+1.0,CURRENT_POLICIES,0,,,
+1.0,STATED_POLICIES,0,,,
+1.0,NET_ZERO,7,DE DK FR NL PL PT UK,1.2,DE
+1.0,H2_PUSH,7,DE DK FR NL PL PT UK,24.09,DE

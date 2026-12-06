@@ -1,0 +1,3 @@
+list,members,base_load_hp_wins,base_load_h2_markets,power_wins,power_markets,building_peak_wins_h2push,district_heat_wins_h2push
+rule,DE DK FR NL PL PT UK,22,BE DE DK IE NL PL UK,7,DE DK FR NL PL PT UK,13,7
+judgement,DE DK FR NL PL RO UK,22,BE DE DK IE NL PL UK,7,DE DK FR NL PL RO UK,14,7

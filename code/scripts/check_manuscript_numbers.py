@@ -110,9 +110,9 @@ def peaker_ledgers():
     is what put 358/143 in the working paper against 357/142 in the submission while both
     quoted the reduced form's 278 GW and 139 hours beside it.
 
-      reduced form   power_peaker_economics.csv                          -357.3 / -142.4
-      UC, off        power_uc_limit_summary.csv -> peaker_economics      -358.4 / -143.2
-      UC, on         power_uc_summary.csv       -> peaker_economics      -356.0 / -142.3
+      reduced form   power_peaker_economics.csv                          -357.3 / -142.3
+      UC, off        power_uc_limit_summary.csv -> peaker_economics      -358.0 / -142.9
+      UC, on         power_uc_summary.csv       -> peaker_economics      -355.7 / -141.9
     """
     from scripts.power_dispatch import peaker_economics, SCEN
     mc = pd.read_csv(RESULTS / "mc_country_STATED_POLICIES.csv")
@@ -238,7 +238,25 @@ def build_checks():
                                ("CURRENT_POLICIES", "STATED_POLICIES",
                                 "NET_ZERO", "H2_PUSH"))
     arena_lastmile_bound = f"{float(_lm['bound_pct_STATED_POLICIES']):.1f}"
+    # "2, 7 and 13" from "0, 2, 7, 13", and the Stated ceiling before the last mile is charged.
+    _lmv = arena_lastmile.split(", ")
+    _lm_tail = f"{_lmv[1]}, {_lmv[2]} and {_lmv[3]}"
+    _open_sp = f"{float(_lm_open['bound_pct_STATED_POLICIES']):.1f}"
+    # The looser (evolving-efficiency) short-run series that carries the peaker profit
+    # accounting: 2050 markets where the hydrogen turbine's variable cost undercuts gas.
+    # It was a literal 15 in three places and went stale silently when the explicit cavern
+    # rule moved it to 14, because no claim read it from the artefact.
+    _ppe = pd.read_csv(RESULTS / "power_peaker_economics.csv")
+    _ppe = _ppe[_ppe.year == 2050]
+    loose_counts = ", ".join(
+        str(int((g.h2_var_eur_mwh < g.gas_var_eur_mwh).sum()))
+        for g in (_ppe[_ppe.scenario == s] for s in _S4))
+    loose_h2p = loose_counts.rsplit(", ", 1)[1]
+    _WORDS = {6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven"}
+    _cav_iberia = _WORDS[int(_ars_row("cavern_set", "plus Iberia")["count_H2_PUSH"])]
+    _cav_potential = _WORDS[int(_ars_row("cavern_set", "potential alone")["count_H2_PUSH"])]
     cop_deep_h2p = str(int(_ars_row("cop_derate", "0.75 floor 2.2")["count_H2_PUSH"]))
+    cop_deep_nz = str(int(_ars_row("cop_derate", "0.75 floor 2.2")["count_NET_ZERO"]))
 
     mop = pd.read_csv(RESULTS / "merit_order_profit.csv")
     mw = mop[mop.wins_peak]
@@ -316,6 +334,97 @@ def build_checks():
     sg_de = float(_sg.loc["DE", "adder_baseload_eur_mwh_heat"])
     sg_es = float(_sg.loc["ES", "adder_baseload_eur_mwh_heat"])
 
+    # Each number the newer text states is read from the
+    # file that produces it: the peaker charge per MWh-e (scripts.peaker_cost_per_mwh),
+    # the WACC rank correlations and capacity-mechanism count (code/data), the WACC-series
+    # sensitivity (scripts.wacc_series_sensitivity) and the cavern-rule sensitivity
+    # (scripts.cavern_rule_sensitivity).
+    _pk = pd.read_csv(RESULTS / "peaker_cost_per_mwh.csv").set_index("country")
+    pk_cw = int(round(_pk.loc["capacity-weighted", "h2_cost_eur_mwh_e"], -1))
+    pk_gas_cw = int(round(_pk.loc["capacity-weighted", "gas_cost_eur_mwh_e"], -1))
+    pk_dk = int(round(_pk.loc["DK", "h2_cost_eur_mwh_e"], -1))
+    _fin = pd.read_csv(REPO / "code" / "data" / "country_finance_benchmarks.csv").set_index("country")
+    from src.Economics import DISCOUNT_RATE_BY_COUNTRY as _wacc
+    from scipy.stats import spearmanr as _sp
+    _cc = sorted(_fin.index)
+    rho_crp = f"{_sp([_wacc[c] for c in _cc], _fin.loc[_cc, 'crp_jan2024_pct']).statistic:.2f}"
+    rho_wind = f"{_sp([_wacc[c] for c in _cc], _fin.loc[_cc, 'wind_wacc_2024_pct']).statistic:.2f}"
+    _cm = pd.read_csv(REPO / "code" / "data" / "capacity_mechanisms.csv", dtype=str)
+    _words = {8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve"}
+    _ncm = int((_cm.mechanism == "yes").sum())
+    cm_n = _words.get(_ncm, str(_ncm)).capitalize()
+    _ws = pd.read_csv(RESULTS / "wacc_series_sensitivity.csv").set_index("series")
+    _wc = [str(int(_ws.loc[k, "hp_cheaper_count"])) for k in ("model", "uniform", "crp", "wind")]
+    wacc_counts = f"{', '.join(_wc[:-1])} and {_wc[-1]}"
+    _alt = _ws.loc[["uniform", "crp", "wind"]]
+    wacc_rec = f"{_alt.peaker_recovery_cw_pct.min():.1f} to {_alt.peaker_recovery_cw_pct.max():.1f}"
+    # The onshore-wind levels themselves, less 2.0 or 2.5 points of inflation.
+    _wl = _ws.loc[["wind_real_2.0", "wind_real_2.5"]]
+    wacc_lvl_n = str(int(_wl.hp_cheaper_count.min())) if _wl.hp_cheaper_count.nunique() == 1 \
+        else f"{int(_wl.hp_cheaper_count.min())} to {int(_wl.hp_cheaper_count.max())}"
+    wacc_lvl_gap = f"{_wl.median_gap_eur_mwh.min():.1f} to {_wl.median_gap_eur_mwh.max():.1f}"
+    wacc_lvl_rec = f"{_wl.peaker_recovery_cw_pct.min():.1f} to {_wl.peaker_recovery_cw_pct.max():.1f}"
+    _cr = pd.read_csv(RESULTS / "cavern_rule_sensitivity.csv").set_index("list")
+    # Weather-variant bounds on peaker run hours and recovery (scripts.weather_variant_recovery).
+    _wva = pd.read_csv(RESULTS / "weather_variant_recovery.csv")
+    # The event variants and the redraws of the rest of the year are reported apart.
+    _draw = _wva.variant.str.startswith("Weather draw")
+    _wv, _wd = _wva[~_draw], _wva[_draw]
+    wv_flh = f"{int(_wv.flh_cw.min() + 0.5)} and {int(_wv.flh_cw.max() + 0.5)}"   # half-up, as printed
+    wv_rec = f"{_wv.recovery_cw_pct.min():.1f} and {_wv.recovery_cw_pct.max():.1f}"
+    wv_dk = f"{_wv.recovery_max_pct.min():.1f} and {_wv.recovery_max_pct.max():.1f}"
+    wd_flh = f"{int(_wd.flh_cw.min() + 0.5)} and {int(_wd.flh_cw.max() + 0.5)}"
+    wd_rec = f"{_wd.recovery_cw_pct.min():.1f} and {_wd.recovery_cw_pct.max():.1f}"
+    wd_dk = f"{_wd.recovery_dk_pct.min():.1f} and {_wd.recovery_dk_pct.max():.1f}"
+    wd_n = str(len(_wd))
+    # Share of the headline peakers' output inside the event, and the run hours and
+    # recovery if it returned once in ten years (scripts.event_recurrence_recovery).
+    ev_share = str(int(float(_wva[_wva.variant.str.contains("headline")].event_share_pct.iloc[0]) + 0.5))
+    _er = pd.read_csv(RESULTS / "event_recurrence_recovery.csv")
+    _er10 = _er[_er.recurs_every_years == 10].set_index("basis")
+    er_flh = str(int(_er10.loc["value of lost load", "flh_cw"] + 0.5))
+    er_voll = str(int(_er10.loc["value of lost load", "recovery_cw_pct"] + 0.5))
+    er_fixed = str(int(_er10.loc["fixed margin", "recovery_cw_pct"] + 0.5))
+    # Backbone-tariff break-evens (scripts.backbone_tariff_sensitivity), Net Zero.
+    _bt = pd.read_csv(RESULTS / "backbone_tariff_breakeven.csv").set_index(["factor", "scenario"])
+    bt_nz_085 = float(_bt.loc[(0.85, "NET_ZERO"), "breakeven_tariff_eur_mwh_h2"])
+    bt_nz_100 = float(_bt.loc[(1.0, "NET_ZERO"), "breakeven_tariff_eur_mwh_h2"])
+    bt_h2p_100 = float(_bt.loc[(1.0, "H2_PUSH"), "breakeven_tariff_eur_mwh_h2"])
+    # Building-peak wins with both last-mile networks charged over the peak slice.
+    _pn = pd.read_csv(RESULTS / "peak_network_charging.csv")
+    _pnb = _pn[_pn.basis == "both_peak_slice"].set_index("scenario")
+    pn_counts = ", ".join(str(int(_pnb.loc[s, "wins"])) for s in _S4)
+    pn_counts = pn_counts.rsplit(", ", 1)[0] + " and " + pn_counts.rsplit(", ", 1)[1]
+    pn_share = f"{_pnb.derived_share_pct.max():.1f}"
+    # The emissions-conditioning premium outside Denmark, to the nearest ten.
+    _cpb = pd.read_csv(RESULTS / "capacity_payment.csv").dropna(subset=["standing_payment_h2"])
+    _cpb = _cpb[_cpb.country != "DK"]
+    import scripts.capacity_payment as _cpay
+    _co2 = ((_cpb.peaker_flh * _cpb.peaker_cap_gw).sum() * 1e3
+            / _cpay.eta_ocgt(_cpay.YEAR) * _cpay.EF_GAS)
+    prem_ex_dk = str(int(round(((_cpb.standing_payment_h2 - _cpb.standing_payment_gas)
+                                * _cpb.peaker_cap_gw).sum() * 1e6 / _co2, -1)))
+    # The district-heat ceiling: networks where gas CHP is the marginal source, H2 Push.
+    _mdh = pd.read_csv(RESULTS / "merit_order_dh.csv")
+    dh_ceiling = str(int(((_mdh.scenario == "H2_PUSH")
+                          & (_mdh.marginal_source_at_peak == "gas_chp")).sum()))
+    # The storage sweep at 1.75 times the central adder.
+    _cs = pd.read_csv(RESULTS / "cavern_two_way_sweep.csv")
+    sweep_175 = str(int(_cs[_cs.storage_scale == 1.75].power_h2_wins.iloc[0]))
+    # Base-load gap: unweighted mean and the mean weighted by 2025 heat demand.
+    _hg = pd.read_csv(RESULTS / "h2_hp_gap.csv").set_index("country")
+    _lpw = pd.read_csv(RESULTS / "heat_load_profile.csv").set_index("country").annual_TWh
+    gap_mean = f"{_hg.gap_2050.mean():.1f}"
+    gap_wmean = f"{(_hg.gap_2050 * _lpw.reindex(_hg.index)).sum() / _lpw.reindex(_hg.index).sum():.1f}"
+    # Distribution-cost scenarios (scripts.h2_infra_scenario): retrofit parity count.
+    _inf = pd.read_csv(RESULTS / "h2_infra_scenario.csv")
+    infra_parity = ", ".join(str(int((_inf[c] <= 0).sum())) for c in
+                             ("gap_baseline", "gap_convert_central", "gap_blend_central",
+                              "gap_newbuild_central", "gap_newbuild_high"))
+    # The rule is the model's classification; the judgement-based list is the sensitivity.
+    cav_bp = (int(_cr.loc["rule", "building_peak_wins_h2push"]),
+              int(_cr.loc["judgement", "building_peak_wins_h2push"]))
+
     # The Swiss verdict rests on two arms that differ by 4 EUR/MWh and are easy to swap.
     # The uncoupled ("limit") arm takes EU prices without feeding Swiss load back; the
     # endogenous arm closes the fixed point and credits the reservoir fleet. Both papers
@@ -386,6 +495,33 @@ def build_checks():
     ratios = [econ[econ.scenario == s].cum_h2_profit_meur.sum()
               / econ[econ.scenario == s].cum_gas_profit_meur.sum()
               for s in ("CURRENT_POLICIES", "STATED_POLICIES", "NET_ZERO", "H2_PUSH")]
+
+    # The base-load medians the abstract opens on, and the turbine medians of the power
+    # arena. None was pinned, and the recomputation on the explicit salt-cavern rule moved
+    # four of them (the hydrogen boiler 122.8 to 124.0 in 2050 and 299.3 to 298.3 in 2025,
+    # the equal-efficiency turbine 286 to 287, the evolving-efficiency one 238 to 239) while
+    # every check here still passed. The graphical abstract read the new value from the
+    # same artefact, so page one and the abstract disagreed.
+    _gap = pd.read_csv(RESULTS / "h2_hp_gap.csv")
+    _cet = pd.read_csv(RESULTS / "country_econ_table.csv")
+    bl_hp = f"{_gap.best_hp_lcoh_2050.median():.1f}"
+    bl_h2 = f"{_gap.h2_lcoh_2050.median():.1f}"
+    bl_gas = f"{_cet.lcoh_gas_2050.median():.1f}"
+    from src.Economics import compute_lcoh as _lcoh
+    from scripts.h2_gap_analysis import COUNTRIES as _C29
+    _h25 = _st.median(_lcoh("h2_boiler", c, 2025, h2_scenario="CENTRAL") for c in _C29)
+    h2_2025, h2_2025_r = f"{_h25:.1f}", f"{_h25:.0f}"
+    _pk = pd.read_csv(RESULTS / "power_peak_price.csv")
+    _pk = _pk[_pk.scenario == "H2_PUSH"]
+    eq_h2 = f"{_pk.h2_turbine_srmc.median():.0f}"
+    eq_gas = f"{_pk.ocgt_srmc.median():.0f}"
+    eq_gap = f"{_pk.h2_turbine_srmc.median() - _pk.ocgt_srmc.median():.0f}"
+    _ev = econ[econ.scenario == "H2_PUSH"]
+    ev_h2, ev_gas = f"{_ev.h2_var_eur_mwh.median():.0f}", f"{_ev.gas_var_eur_mwh.median():.0f}"
+    ev_pair = (rf"converge at about \\euro\{{\}}{ev_h2}/MWh-e each" if ev_h2 == ev_gas else
+               rf"converge to approximately \\euro\{{\}}{ev_h2} and \\euro\{{\}}{ev_gas}/MWh-e")
+    # The original submission's cover letter quotes the submitted values and is not revised.
+    no_letter = [f for f in ALL if f.name != "cover_letter.md"]
 
     return [
         # (claim, value the prose must carry, patterns that must NOT appear, files)
@@ -655,8 +791,9 @@ def build_checks():
         ("Swiss base-load gap, uncoupled arm, EUR/MWh", round(ch_limit, 1),
          [rf"\\euro\{{\}}(?!{re.escape(f'{ch_limit:.1f}')})\d\.\d/MWh below the\s+hydrogen boiler"], ALL,
          rf"{re.escape(f'{ch_limit:.1f}')}/MWh"),
+        # A digit guard: unguarded, "9.6/MWh" also counted the 19.6 base-load mean.
         ("Swiss base-load gap, endogenous arm, EUR/MWh", round(ch_endo, 1),
-         [], LONG, rf"{re.escape(f'{ch_endo:.1f}')}/MWh"),
+         [], LONG, rf"(?<![\d.]){re.escape(f'{ch_endo:.1f}')}/MWh"),
         ("base-load storage charge, cavern worked example, EUR/MWh", sg_de,
          [r"\\euro\{\}12\.4/MWh"], ALL, r"12\.1/MWh"),
         ("base-load storage charge, non-cavern worked example, EUR/MWh", sg_es,
@@ -694,10 +831,12 @@ def build_checks():
         # that the sweeps in the paper were not the ones that can flip a count. Each is
         # recomputed by scripts.dispatch_arena_sensitivity and pinned here, because the
         # whole point of adding them is that a reader can check them.
+        # Both counts are read from the artefact. They were literals (0, 2, 7 and 14; 5.1),
+        # which the explicit salt-cavern rule moved to 13 and 5.2.
         ("dispatch-arena last mile, charged counts", arena_lastmile,
-         [r"of 29 to 0, (?!2, 7 and 14)\d+, \d+ and \d+, and the demand-weighted"], ALL,
-         {"working paper": r"to 0, 2,\s*7 and 14",
-          "AE submission": r"to 0, 2, 7 and 14"}),
+         [rf"of 29 to 0, (?!{re.escape(_lm_tail)})\d+, \d+ and \d+, and the demand-weighted"], ALL,
+         {"working paper": rf"to 0, {_lmv[1]},\s*{_lmv[2]} and {_lmv[3]}",
+          "AE submission": rf"to 0, {re.escape(_lm_tail)}"}),
         # normalise() turns `~` into a plain space, so every pattern here is written with
         # plain spaces. Writing `per~cent` matches nothing, which is how the first draft
         # of these two checks reported "asserted nowhere" against correct prose.
@@ -705,23 +844,40 @@ def build_checks():
          # Anchor on "derived ceiling under Stated Policies", because the SCARCITY-PREMIUM
          # sensitivity legitimately moves the same 5.1 to 0.2 a few paragraphs away. An
          # unanchored "from 5.1 to ..." fired on that correct sentence.
-         [rf"derived ceiling under Stated Policies from 5\.1 to "
+         [rf"derived ceiling under Stated Policies from {re.escape(_open_sp)} to "
           rf"(?!{arena_lastmile_bound})\d\.\d per cent"], ALL,
-         {"working paper": r"derived ceiling under Stated Policies from 5\.1 to 0\.6 per cent",
-          "AE submission": r"derived ceiling under Stated Policies from 5\.1 to 0\.6 per cent"}),
+         {"working paper": rf"derived ceiling under Stated Policies from {re.escape(_open_sp)} to {re.escape(arena_lastmile_bound)} per cent",
+          "AE submission": rf"derived ceiling under Stated Policies from {re.escape(_open_sp)} to {re.escape(arena_lastmile_bound)} per cent"}),
         # The stale pattern must be anchored tightly. An earlier version used
         # `Adding Iberia[^.]*gives (?!nine)\w+`, and the greedy run skipped over the
         # correct "gives nine" to match "gives six" later in the SAME sentence, so the
         # gate failed on prose that was right.
-        ("cavern-set range, alternative readings", "nine",
-         [r"including Iberia gives (?!nine\b)\w+",
-          r"the source also maps, gives (?!nine\b)\w+"], ALL,
-         {"working paper": r"the source also maps, gives nine",
-          "AE submission": r"including Iberia gives nine"}),
+        # Both manuscripts classify by the explicit cavern rule (SI Table S16),
+        # which already includes Portugal. The working paper therefore
+        # adds Spain alone, which gives eight; the AE submission reports classifying on
+        # mapped potential alone, which gives ten.
+        # Read from the run, not written in: the "ten" was asserted with no artefact until
+        # a check asked for one.
+        ("cavern-set range, alternative readings", f"{_cav_iberia} / {_cav_potential}",
+         [r"including Iberia gives \w+",
+          rf"potential alone gives (?!{_cav_potential}\b)\w+",
+          rf"the source also maps, gives (?!{_cav_iberia}\b)\w+"], ALL,
+         {"working paper": rf"the source also maps, gives {_cav_iberia}",
+          "AE submission": rf"mapped\s+potential alone gives {_cav_potential}"}),
+        ("looser short-run series, hydrogen undercut counts", loose_counts,
+         [rf"0, 0, 7 and (?!{loose_h2p}\b)\d+ on the (?:same undercut test|evolving-efficiency)",
+          rf"looser short-run cost series gives 0, 0, 7 and (?!{loose_h2p}\b)\d+",
+          rf"On the looser series the count rises to (?!{loose_h2p}\b)\d+",
+          rf"the better machine, the count rises to (?!{loose_h2p}\b)\d+",
+          rf"win count of Section 3\.3 from (?!{loose_h2p}\b)\d+ to 8",
+          rf"takes (?:the|this) count from (?!{loose_h2p}\b)\d+ to 8",
+          rf"read the (?!{loose_h2p}\b)\d+ as the\s+upper end"], ALL,
+         {"working paper": rf"0, 0, 7 and {loose_h2p} on the evolving-efficiency",
+          "AE submission": rf"looser short-run cost series gives 0, 0, 7 and {loose_h2p} on"}),
         ("COP derate sweep, deep end H2 Push", cop_deep_h2p,
-         [rf"and 0, 1, 7 and (?!{cop_deep_h2p}\b)\d+ at 0\.75"], ALL,
-         {"working paper": rf"0, 1, 7 and {cop_deep_h2p} at 0\.75",
-          "AE submission": rf"0, 1, 7 and {cop_deep_h2p} at 0\.75"}),
+         [rf"and 0, 1, \d+ and (?!{cop_deep_h2p}\b)\d+ at 0\.75"], ALL,
+         {"working paper": rf"0, 1, {cop_deep_nz} and {cop_deep_h2p} at 0\.75",
+          "AE submission": rf"0, 1, {cop_deep_nz} and {cop_deep_h2p} at 0\.75"}),
         # Both manuscripts now headline the symmetric quartet and print the asymmetric one
         # beside it, so each quartet needs its own anchor phrase. When they briefly shared
         # the anchor "hydrogen share of", this pair failed, correctly: one slot cannot hold
@@ -743,12 +899,15 @@ def build_checks():
         # while its own next-but-one sentence said "the rise to 14 and seven". Every check
         # above passed, because each was anchored on a phrase this sentence does not use.
         # A slot is only covered if some pattern names it.
+        # The H2 Push building-peak count is read from the artefact. It was a literal 14,
+        # which stayed green-in-waiting when the cavern rule moved the count to 13.
         ("arena section opening counts, symmetric basis", arena_lastmile,
          [r"win count rises with\s+carbon-pricing ambition in every arena, reaching "
-          r"(?!14 of 29\b)\d+"],
+          rf"(?!{arena_lastmile.split(', ')[-1]} of 29\b)\d+"],
          SUBMISSION,
-         {"AE submission": r"in every arena, reaching 14 of 29\s+countries at the building "
-                           r"winter peak, seven in district heating and seven"}),
+         {"AE submission": rf"in every arena, reaching {arena_lastmile.split(', ')[-1]} of 29\s+"
+                           r"countries at the building winter peak, seven in district heating "
+                           r"and seven"}),
         # The named winners, not only how many. A count and a country list can disagree
         # silently, and they did: the long paper carried the asymmetric pair (DE, FR, NL
         # and DK) while its count moved to the symmetric 2.
@@ -827,6 +986,135 @@ def build_checks():
         # quote BOTH gaps in one passage in order to explain that they are different
         # constructions, so a stale-pattern half fires on correct prose, and a presence half
         # passes as soon as any one file is right.
+        # ---- later additions ----
+        # Total charge over total generation is a fleet average, not a capacity-weighted
+        # mean of the country costs (which is about 880); the text now says so.
+        ("winning peaker charge per MWh-e, fleet average", pk_cw,
+         [rf"or about \\euro\{{\}}(?!{pk_cw}\b)\d+/MWh-e (?:weighted|across the fleet)"],
+         SUBMISSION, {"AE submission": rf"about \\euro\{{\}}{pk_cw}/MWh-e across the fleet"}),
+        # Anchored on the words that tie each value to its row, not on the verb before it,
+        # so tightening the sentence does not detach the check from the number.
+        ("gas peaker charge per MWh-e, capacity-weighted", pk_gas_cw,
+         [rf"about \\euro\{{\}}(?!{pk_gas_cw}\b)\d+/MWh-e for a gas peaker"], SUBMISSION,
+         {"AE submission": rf"about \\euro\{{\}}{pk_gas_cw}/MWh-e for a gas peaker"}),
+        ("winning peaker charge per MWh-e, Denmark", pk_dk,
+         [rf"\\euro\{{\}}(?!{pk_dk}\b)\d+/MWh-e in Denmark"], SUBMISSION,
+         {"AE submission": rf"\\euro\{{\}}{pk_dk}/MWh-e in Denmark"}),
+        ("WACC rank correlation with country risk premium", rho_crp,
+         # normalise() strips the $ of inline maths, so the patterns match \rho=0.90 bare.
+         [rf"Spearman \\?rho=(?!{re.escape(rho_crp)})\d\.\d+"], SUBMISSION,
+         {"AE submission": rf"Spearman \\?rho={re.escape(rho_crp)}\b"}),
+        ("WACC rank correlation with onshore-wind WACC", rho_wind,
+         [rf"\\?rho=(?!{re.escape(rho_crp)}|{re.escape(rho_wind)})\d\.\d+\), the latter"],
+         SUBMISSION, {"AE submission": rf"\\?rho={re.escape(rho_wind)}\), the latter"}),
+        ("markets with an approved capacity mechanism, 2023", cm_n,
+         [rf"(?!{cm_n}\b)[A-Z][a-z]+ of the 29\s+markets had an approved"], SUBMISSION,
+         {"AE submission": rf"{cm_n} of the 29\s+markets had an approved"}),
+        ("base-load count under published WACC series", wacc_counts,
+         [], SUBMISSION, {"AE submission": rf"gives {re.escape(wacc_counts)} heat-pump wins"}),
+        ("peaker recovery under published WACC series", wacc_rec,
+         [], SUBMISSION, {"AE submission": rf"recovery runs from {re.escape(wacc_rec)}"}),
+        ("building-peak count under the explicit cavern rule", f"{cav_bp[0]} to {cav_bp[1]}",
+         [], SUBMISSION,
+         {"AE submission": rf"building-peak count from {cav_bp[0]} to {cav_bp[1]}"}),
+        ("weather variants, capacity-weighted peaker run hours", wv_flh, [], SUBMISSION,
+         {"AE submission": rf"run hours between {wv_flh}"}),
+        ("weather variants, aggregate peaker recovery", wv_rec, [], SUBMISSION,
+         {"AE submission": rf"recovery between {re.escape(wv_rec)} per cent"}),
+        # Denmark's event-variant range is now printed only in Table S19 (best-market
+        # column); the text reports its range over the weather redraws instead.
+        ("weather variants, Denmark recovery", wv_dk, [], SUBMISSION, {}),
+        ("weather redraws, capacity-weighted run hours", wd_flh, [], SUBMISSION,
+         {"AE submission": rf"to between {wd_flh.replace(' and ', ' and ')} run hours"}),
+        ("weather redraws, aggregate recovery", wd_rec, [], SUBMISSION,
+         {"AE submission": rf"{re.escape(wd_rec)}~?\s?per~?\s?cent"}),
+        ("weather redraws, Denmark", wd_dk, [], SUBMISSION,
+         {"AE submission": rf"between {re.escape(wd_dk)}~?\s?per~?\s?cent"}),
+        ("share of peaker output inside the event, %", ev_share, [], SUBMISSION,
+         # normalise() has turned ~ into a space and dropped $ by the time these match.
+         {"AE submission": rf"About\s+{ev_share} per cent of those peakers"}),
+        ("event once in ten years: run hours", er_flh, [], SUBMISSION,
+         {"AE submission": rf"would average about\s+{er_flh}\b"}),
+        ("event once in ten years: recovery at VOLL and at the margin, %",
+         f"{er_voll} / {er_fixed}", [], SUBMISSION,
+         {"AE submission": rf"recovery would average about\s+{er_voll} per cent at the value of"
+                           rf"\s+lost load and\s+{er_fixed} per cent at the fixed margin"}),
+        ("backbone tariff break-even, Net Zero, with and without the 0.85 factor",
+         f"{bt_nz_085:.1f} / {bt_nz_100:.1f}", [], SUBMISSION,
+         {"AE submission": rf"removes Net Zero power-sector wins from \\euro\{{\}}{bt_nz_100:.1f}/MWh"
+                           rf"[^.]*keeps its seven to about \\euro\{{\}}{bt_nz_085:.0f}/MWh"}),
+        ("backbone tariff break-even, H2 Push without the factor", f"{bt_h2p_100:.0f}", [],
+         SUBMISSION,
+         {"AE submission": rf"H2 Push keeps its seven to about \\euro\{{\}}{bt_h2p_100:.0f}\b"}),
+        ("building-peak wins, both networks over the peak slice", f"{pn_counts}; {pn_share}",
+         [], SUBMISSION,
+         {"AE submission": rf"the row reads {pn_counts}\b"}),
+        ("emissions premium outside Denmark, EUR/tCO2", prem_ex_dk, [], SUBMISSION,
+         {"AE submission": rf"about \\euro\{{\}}{prem_ex_dk}/tCO_2 on average there"}),
+        ("WACC, published onshore-wind levels: count, gap, recovery",
+         f"{wacc_lvl_n}; {wacc_lvl_gap}; {wacc_lvl_rec}", [], SUBMISSION,
+         {"AE submission": rf"gives {wacc_lvl_n} wins, a median gap of \\euro\{{\}}"
+                           rf"{re.escape(wacc_lvl_gap)}/MWh and recovery of "
+                           rf"{re.escape(wacc_lvl_rec)}"}),
+        ("district-heat ceiling, gas CHP marginal under H2 Push", dh_ceiling,
+         [r"marginal on a cold day in (?!%s\b)\d+ of the 29 networks" % dh_ceiling,
+          r"structural ceiling of (?!%s\b)\d+" % dh_ceiling,
+          r"capping the arena at (?!%s\b)\d+" % dh_ceiling,
+          r"sweep of all (?!%s\b)\d+ district-heat" % dh_ceiling,
+          r"as many as (?!%s\b)\d+ of 29" % dh_ceiling], ALL,
+         {"AE submission": r"capping the arena at %s" % dh_ceiling}),
+        ("storage sweep at EUR 88: surviving markets", sweep_175,
+         [r"(?:only two survive at|at \\euro\{\}88 only two survive)",
+          r"88 \(1\.75\\times\) & (?!%s\b)\d+ &" % sweep_175], SUBMISSION, {}),
+        ("base-load gap: unweighted and demand-weighted means", f"{gap_mean}; {gap_wmean}",
+         [rf"unweighted mean is \+\\euro\{{\}}(?!{gap_mean}/)\d+\.\d/MWh",
+          rf"weighted by 2025 country heat demand is \+?\\euro\{{\}}(?!{gap_wmean}/)\d+\.\d/MWh",
+          rf"by its heat demand gives \+\\euro\{{\}}(?!{gap_wmean}/)\d+\.\d/MWh"], ALL,
+         {"AE submission": rf"heat demand is \+\\euro\{{\}}{gap_wmean}/MWh"}),
+        ("distribution scenarios, markets at or below parity", infra_parity, [], SUBMISSION,
+         {"AE submission": "falls from {0} to {1}, {2}, {3} and finally {4}".format(
+             *infra_parity.split(", "))}),
+        ("2050 base-load medians: best heat pump, hydrogen boiler, gas boiler",
+         f"{bl_hp}, {bl_h2}, {bl_gas}",
+         # Each pattern is anchored to the sentence form that states the EU-wide median:
+         # Switzerland's own hydrogen boiler (128.0 in 2050) and its 2025 value, which
+         # happens to equal the EU median, are stated in the same words elsewhere.
+         [rf"best heat pump costs \\euro\{{\}}(?!{bl_hp}/)\d+\.\d/MWh",
+          rf"(?:versus|compared with) \\euro\{{\}}(?!{bl_h2}/)\d{{3}}\.\d/MWh for (?:hydrogen|the hydrogen boiler)",
+          rf"\\euro\{{\}}(?!{bl_h2}/)\d{{3}}\.\d/MWh for a hydrogen boiler",
+          rf"\\euro\{{\}}(?!{bl_h2}\b)\d{{3}}\.\d for the hydrogen boiler",
+          rf"(?:Its LCOH falls from|falling from about) \\euro\{{\}}[\d.]+/MWh in 2025 to \\euro\{{\}}(?!{bl_h2}/)\d{{3}}\.\d/MWh by 2050",
+          rf"falling to \\euro\{{\}}(?!{bl_h2}/)\d{{3}}\.\d/MWh by 2050",
+          rf"hydrogen boiler at \\euro\{{\}}(?!{bl_h2}/)\d{{3}}\.\d/MWh and the gas boiler at",
+          rf"medians of \\euro\{{\}}{bl_hp}/MWh against \\euro\{{\}}(?!{bl_h2}/)\d{{3}}\.\d/MWh",
+          rf"\\euro\{{\}}{bl_hp}, \\euro\{{\}}(?!{bl_h2}\b)\d{{3}}\.\d and \\euro\{{\}}",
+          rf"dearer than district heat, at \\euro\{{\}}(?!{bl_h2}\b)\d{{3}}\.\d against",
+          rf"(?:for hydrogen|the hydrogen boiler) and \\euro\{{\}}(?!{bl_gas}/)\d{{3}}\.\d/MWh for gas"],
+         no_letter,
+         {"AE submission": rf"costs \\euro\{{\}}{bl_hp}/MWh, versus \\euro\{{\}}{bl_h2}/MWh for "
+                           rf"hydrogen and \\euro\{{\}}{bl_gas}/MWh for gas",
+          "working paper": rf"\\euro\{{\}}{bl_h2} for the hydrogen boiler"}),
+        ("2025 hydrogen-boiler median", h2_2025,
+         [rf"(?:Its LCOH falls from|shows an LCOH of) \\euro\{{\}}(?!{h2_2025}/)\d{{3}}\.\d/MWh in 2025",
+          rf"falling from about \\euro\{{\}}(?!{h2_2025_r}/)\d{{3}}/MWh in 2025"], no_letter,
+         {"AE submission": rf"\\euro\{{\}}{h2_2025}/MWh in 2025 to \\euro\{{\}}{bl_h2}/MWh"}),
+        ("equal-efficiency turbine medians, H2 Push: hydrogen, gas, gap",
+         f"{eq_h2}, {eq_gas}, {eq_gap}",
+         [rf"cross-country median is about \\euro\{{\}}(?!{eq_h2}/)\d+/MWh-e",
+          rf"\\approx\\euro\{{\}}(?!{eq_h2}/)2\d\d/MWh-e\) sits about",
+          rf"medians\s+are about \\euro\{{\}}(?!{eq_h2} )\d+ against \\euro\{{\}}{eq_gas}",
+          rf"approximately \\euro\{{\}}(?!{eq_gap}/)\d+/MWh-e above the carbon-priced",
+          rf"sits about \\euro\{{\}}(?!{eq_gap}/)\d+/MWh-e above the carbon-priced"], ALL,
+         {"AE submission": rf"cross-country median is about \\euro\{{\}}{eq_h2}/MWh-e, "
+                           rf"approximately \\euro\{{\}}{eq_gap}/MWh-e above",
+          "working paper": rf"are about \\euro\{{\}}{eq_h2} against \\euro\{{\}}{eq_gas}/MWh-e"}),
+        ("evolving-efficiency turbine medians, H2 Push 2050: hydrogen, gas",
+         f"{ev_h2}, {ev_gas}",
+         [rf"converge\s+(?:to )?approximately \\euro\{{\}}(?!{ev_h2} )\d+ and",
+          rf"about \\euro\{{\}}(?!{ev_h2} )\d+ against \\euro\{{\}}{ev_gas} per megawatt-hour",
+          rf"sits at about\s+\\euro\{{\}}(?!{ev_h2}/)\d+/MWh-e against a carbon-priced gas",
+          rf"ties with a carbon-priced gas peaker, both at about \\euro\{{\}}(?!{ev_h2}/)\d+/MWh-e"],
+         ALL, {"AE submission": ev_pair}),
     ]
 
 
@@ -1317,7 +1605,12 @@ def main_to_si_table_pointers() -> list[str]:
             # either: it had been half dead since it was written, and a break test that
             # walked the five forward pointers did not touch it.
             window = flat[max(0, start - 260):start + 260]
-            m = re.search(r"Tables?~?S(\d+)(?:\s+and~?S(\d+))?", window)
+            # The pointer nearest the key, not the first in the window. A table note
+            # ending just above a key sentence put its own "Table~S7" first in the window
+            # and the check compared the wrong pointer.
+            key_at = start - max(0, start - 260)
+            cands = list(re.finditer(r"Tables?~?S(\d+)(?:\s+and~?S(\d+))?", window))
+            m = min(cands, key=lambda c: abs(c.start() - key_at)) if cands else None
             if want and not m:
                 # A key that matches prose containing no pointer at all is a dead key,
                 # not a pass. This is the half that made the defect invisible.
@@ -1393,6 +1686,32 @@ def si_table_numbers() -> list[str]:
     return bad
 
 
+def _strip_revision_marks(txt: str) -> str:
+    """Unwrap the revision-marking macros.
+
+    `\\rev{8.6}~per~cent` must match a pattern written `8.6 per cent`, so \\rev{...} is
+    replaced by its content (balanced braces) and the revblock and \\revcolor markers are
+    dropped, each with the optional tag it may carry (\\rev[TAG]{...}). Only non-newline
+    characters are removed, so the line map stays exact.
+    """
+    txt = re.sub(r"\\begin\{revblock\}(?:\[[^\]\n]*\])?|\\end\{revblock\}"
+                 r"|\\revcolor(?:\[[^\]\n]*\])?", "", txt)
+    key, out, i, n = re.compile(r"\\rev(?:\[[^\]\n]*\])?\{"), [], 0, len(txt)
+    while i < n:
+        m = key.search(txt, i)
+        if not m:
+            out.append(txt[i:])
+            break
+        out.append(txt[i:m.start()])
+        k, depth = m.end(), 1
+        while k < n and depth > 0:
+            depth += {"{": 1, "}": -1}.get(txt[k], 0)
+            k += 1
+        out.append(_strip_revision_marks(txt[m.end():k - 1]))
+        i = k
+    return "".join(out)
+
+
 def normalise(txt: str) -> tuple[str, list[int]]:
     """Flatten LaTeX source so a pattern written as one phrase matches the wrapped text.
 
@@ -1417,6 +1736,7 @@ def normalise(txt: str) -> tuple[str, list[int]]:
     map from each flattened offset back to its source line, so a hit still reports the
     line a human can open.
     """
+    txt = _strip_revision_marks(txt)
     out, lines, line = [], [], 1
     prev_space = False
     for ch in txt:

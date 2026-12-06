@@ -47,7 +47,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "results"
 DATA = ROOT / "data" / "country_config"
-CAVERN = {"DE", "NL", "PL", "DK", "UK", "RO", "FR"}
+from src.Economics import H2_CAVERN_MARKETS as _CAVERN_MARKETS   # single definition
+CAVERN = set(_CAVERN_MARKETS)
 
 
 def _f(x):

@@ -297,7 +297,8 @@ def main(wide: bool = False):
              # paper from disagreeing the next time either moves.
              wrapped(f"Counts charge both carriers symmetrically, including hydrogen’s "
                      f"own last-mile network. No tested market reaches full "
-                     f"peaker-capital recovery across the assumed scarcity margins. On "
+                     f"peaker-capital recovery from energy-market rent across the assumed "
+                     f"scarcity margins. On "
                      f"the high-carbon path, hydrogen wins the power peak in "
                      f"{_WORDS.get(wins[2], wins[2])} salt-cavern markets, a different "
                      f"set from its base-load wins; the "

@@ -51,8 +51,11 @@ def _load_peak_elec() -> dict:
         return {}
     d = pd.read_csv(f)
     return {(r.country, r.scenario): float(r.peak_elec) for _, r in d.iterrows()}
-# Countries with cheap domestic salt-cavern seasonal H2 storage (Caglayan et al. 2020).
-CAVERN = {"DE", "NL", "PL", "DK", "UK", "RO", "FR"}
+# Countries with cheap domestic salt-cavern seasonal H2 storage: the single definition in
+# src.Economics (explicit rule, Supplementary Table S16). A copy, so a sensitivity that
+# rebinds this name does not change the levelised-cost set.
+from src.Economics import H2_CAVERN_MARKETS as _CAVERN_MARKETS
+CAVERN = set(_CAVERN_MARKETS)
 EF_GAS = 0.202          # tCO2/MWh gas
 ETA_GAS, ETA_H2 = 0.92, 0.90
 MWH_PER_KG = 1.0 / 30.0   # 1 kg H2 ~ 0.0333 MWh

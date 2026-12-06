@@ -68,6 +68,8 @@ code/results/mc_sensitivity_*.csv
 paper/ae_submission/_reading.tex
 paper/ae_submission/_elsevier_body.tex
 paper/ae_submission/_ref_elsevier.docx
+paper/ae_submission/_si_body.tex
+paper/ae_submission/_ref_si.docx
 paper/ae_submission/*.aux
 paper/ae_submission/*.bbl
 paper/ae_submission/*.blg

@@ -1,0 +1,7 @@
+series,hp_cheaper_count,median_gap_eur_mwh,peaker_recovery_cw_pct,wacc_min_pct,wacc_max_pct
+model,22,15.4,8.7,3.0,8.0
+uniform,22,15.4,8.4,5.0,5.0
+crp,23,15.8,9.4,3.0,6.66
+wind,23,15.7,9.3,3.0,8.0
+wind_real_2.0,22,15.1,8.2,4.6,9.6
+wind_real_2.5,22,15.3,8.5,4.1,9.1

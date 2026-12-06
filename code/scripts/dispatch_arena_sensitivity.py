@@ -205,8 +205,13 @@ def main() -> int:
 
     print("\n4. cavern set membership, H2 Push POWER arena")
     base = set(moh.CAVERN)
+    # "potential alone" is every market Caglayan et al. map onshore potential in (Table S16,
+    # column a); "submitted" is the list the submitted manuscript used, Romania for Portugal.
+    # Both were stated in the text without a run behind them.
     for lbl, S in [("published", base), ("plus Iberia", base | {"ES", "PT"}),
-                   ("minus France", base - {"FR"})]:
+                   ("minus France", base - {"FR"}),
+                   ("potential alone", base | {"EL", "ES", "RO"}),
+                   ("submitted", (base - {"PT"}) | {"RO"})]:
         w = power_arena(S)
         rows.append(dict(axis="cavern_set", setting=lbl,
                          note="; ".join(sorted(w)),

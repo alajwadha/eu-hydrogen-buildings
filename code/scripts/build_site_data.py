@@ -23,7 +23,8 @@ SCEN_LABEL = {
     "H2_PUSH": "H2 Push",
 }
 YEARS = [2025, 2030, 2040, 2050]
-CAVERN = {"DE", "NL", "PL", "DK", "UK", "RO", "FR"}
+from src.Economics import H2_CAVERN_MARKETS as _CAVERN_MARKETS   # single definition
+CAVERN = set(_CAVERN_MARKETS)
 
 NAME = {
     "AT": "Austria", "BE": "Belgium", "BG": "Bulgaria", "CY": "Cyprus",

@@ -14,9 +14,9 @@ NL,H2_PUSH,2050,blue_proportional,43.69,209.8,256.2,46.4,True
 PL,H2_PUSH,2050,green,30.45,181.7,256.2,74.5,True
 PL,H2_PUSH,2050,blue_flat,81.0,289.1,256.2,-32.9,False
 PL,H2_PUSH,2050,blue_proportional,49.33,221.8,256.2,34.4,True
-RO,H2_PUSH,2050,green,28.13,176.8,256.2,79.4,True
-RO,H2_PUSH,2050,blue_flat,81.0,289.1,256.2,-32.9,False
-RO,H2_PUSH,2050,blue_proportional,45.57,213.8,256.2,42.4,True
+PT,H2_PUSH,2050,green,24.36,168.8,256.2,87.4,True
+PT,H2_PUSH,2050,blue_flat,81.0,289.1,256.2,-32.9,False
+PT,H2_PUSH,2050,blue_proportional,39.46,200.9,256.2,55.3,True
 UK,H2_PUSH,2050,green,24.07,168.1,256.2,88.1,True
 UK,H2_PUSH,2050,blue_flat,81.0,289.1,256.2,-32.9,False
 UK,H2_PUSH,2050,blue_proportional,38.99,199.9,256.2,56.3,True
